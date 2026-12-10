@@ -1,0 +1,49 @@
+# macOS system & Finder files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Build outputs (can be regenerated via ./build.sh)
+VPS Updater.app/
+*.app/
+*.icns
+*.iconset/
+.build/
+DerivedData/
+*.dSYM/
+*.dSYM
+
+# Sensitive host inventories, keys, credentials & session files
+ansible/inventory.ini
+run_inventory.*
+hosts.json
+*.secret
+*.key
+*.pem
+*.rdp
+*.command
+.env
+.env.*
+
+# Ansible & Python runtime caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.retry
+.ansible/
+local_tmp/
+
+# Logs & temporary files
+*.log
+*.tmp
+/tmp/
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.xcuserstate
+xcuserdata/
