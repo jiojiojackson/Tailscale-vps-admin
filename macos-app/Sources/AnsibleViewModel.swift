@@ -2,6 +2,13 @@ import AppKit
 import Combine
 import Foundation
 
+private final class WeakBox<T: AnyObject>: @unchecked Sendable {
+    weak var value: T?
+    init(_ value: T) {
+        self.value = value
+    }
+}
+
 final class StreamLineBuffer: @unchecked Sendable {
     private let lock = NSLock()
     private var buffer = Data()
@@ -923,8 +930,10 @@ final class AnsibleViewModel: ObservableObject {
         let stdoutHandle = stdoutPipe.fileHandleForReading
         let stderrHandle = stderrPipe.fileHandleForReading
 
+        let weakSelf = WeakBox(self)
+
         ioGroup.enter()
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        DispatchQueue.global(qos: .userInitiated).async {
             while true {
                 let data = stdoutHandle.availableData
                 if data.isEmpty { break }
@@ -933,7 +942,7 @@ final class AnsibleViewModel: ObservableObject {
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
                             for line in lines {
-                                self?.handleStdoutLine(line)
+                                weakSelf.value?.handleStdoutLine(line)
                             }
                         }
                     }
@@ -942,7 +951,7 @@ final class AnsibleViewModel: ObservableObject {
             if let remOut = stdoutBuffer.flushRemainder() {
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        self?.handleStdoutLine(remOut)
+                        weakSelf.value?.handleStdoutLine(remOut)
                     }
                 }
             }
@@ -950,7 +959,7 @@ final class AnsibleViewModel: ObservableObject {
         }
 
         ioGroup.enter()
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        DispatchQueue.global(qos: .userInitiated).async {
             while true {
                 let data = stderrHandle.availableData
                 if data.isEmpty { break }
@@ -959,7 +968,7 @@ final class AnsibleViewModel: ObservableObject {
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
                             for line in lines {
-                                self?.handleStderrLine(line)
+                                weakSelf.value?.handleStderrLine(line)
                             }
                         }
                     }
@@ -968,18 +977,18 @@ final class AnsibleViewModel: ObservableObject {
             if let remErr = stderrBuffer.flushRemainder() {
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        self?.handleStderrLine(remErr)
+                        weakSelf.value?.handleStderrLine(remErr)
                     }
                 }
             }
             ioGroup.leave()
         }
 
-        proc.terminationHandler = { [weak self] finishedProc in
+        proc.terminationHandler = { finishedProc in
             let exitCode = finishedProc.terminationStatus
             ioGroup.notify(queue: .main) {
                 MainActor.assumeIsolated {
-                    self?.handleProcessTermination(exitCode: exitCode)
+                    weakSelf.value?.handleProcessTermination(exitCode: exitCode)
                 }
             }
         }
